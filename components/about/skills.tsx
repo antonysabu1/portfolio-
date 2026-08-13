@@ -1,15 +1,23 @@
 import type { ReactNode } from "react";
 
 const SKILLS = [
-  "UI/UX Design",
-  "Design Systems",
-  "Prototyping & Motion",
-  "Frontend Development",
-  "TypeScript & React",
-  "Interaction Design",
-  "Performance Tuning",
-  "Accessibility",
-  "Visual Identity",
+  "Python",
+  "Java",
+  "C",
+  "SQL",
+  "Bash / Shell",
+  "Linux",
+  "Windows",
+  "Network Security",
+  "Threat Detection",
+  "Incident Response",
+  "Digital Forensics",
+  "SIEM / Splunk",
+  "Wireshark",
+  "Nmap",
+  "Metasploit",
+  "Docker",
+  "Git / GitHub",
 ];
 
 export function Skills(): ReactNode {

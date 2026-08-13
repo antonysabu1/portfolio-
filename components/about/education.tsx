@@ -9,19 +9,14 @@ type Entry = {
 
 const ENTRIES: Entry[] = [
   {
-    school: "Rhode Island School of Design",
-    degree: "BFA, Graphic Design",
-    period: "2013 – 2017",
+    school: "St. Joseph's College of Engineering and Technology, Palai",
+    degree: "B.Tech in CSE (Cyber Security)",
+    period: "2023 – 2027",
   },
   {
-    school: "Stanford University",
-    degree: "HCI Certificate, d.school",
-    period: "2018",
-  },
-  {
-    school: "Bruno Simon's Three.js Journey",
-    degree: "WebGL & Shaders",
-    period: "2022",
+    school: "Mastercard Cybersecurity Simulation",
+    degree: "Forage Certification",
+    period: "2025",
   },
 ];
 

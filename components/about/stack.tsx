@@ -13,21 +13,23 @@ type Chip = {
 
 const CHIPS: Chip[] = [
   {
-    label: "Figma",
-    slug: "figma",
-    bg: "#1f1f1f",
+    label: "Python",
+    slug: "python",
+    bg: "#3776AB",
     fg: "#ffffff",
-    iconUrl: "https://svgl.app/library/figma.svg",
   },
-  { label: "React", slug: "react", bg: "#1FB6CB", fg: "#ffffff" },
-  { label: "Next.js", slug: "nextdotjs", bg: "#1f1f1f", fg: "#ffffff" },
-  { label: "TypeScript", slug: "typescript", bg: "#2F74C0", fg: "#ffffff" },
-  { label: "shadcn/ui", slug: "shadcnui", bg: "#5b54ff", fg: "#ffffff" },
-  { label: "Cursor", slug: "cursor", bg: "#111111", fg: "#ffffff" },
-  { label: "GSAP", slug: "gsap", bg: "#0AE448", fg: "#0a0a0a" },
+  { label: "Java", slug: "openjdk", bg: "#437291", fg: "#ffffff" },
+  { label: "C", slug: "c", bg: "#A8B9CC", fg: "#000000" },
+  { label: "Bash", slug: "gnubash", bg: "#4EAA25", fg: "#ffffff" },
+  { label: "Linux", slug: "linux", bg: "#FCC624", fg: "#0a0a0a" },
+  { label: "Docker", slug: "docker", bg: "#2496ED", fg: "#ffffff" },
+  { label: "Git", slug: "git", bg: "#F05032", fg: "#ffffff" },
   { label: "GitHub", slug: "github", bg: "#181717", fg: "#ffffff" },
-  { label: "Vercel", slug: "vercel", bg: "#0a0a0a", fg: "#ffffff" },
-  { label: "Tailwind CSS", slug: "tailwindcss", bg: "#2BBCF5", fg: "#ffffff" },
+  { label: "Wireshark", slug: "wireshark", bg: "#1679A7", fg: "#ffffff" },
+  { label: "Nmap", slug: "nmap", bg: "#0d0d0d", fg: "#ffffff" },
+  { label: "Metasploit", slug: "metasploit", bg: "#2596CD", fg: "#ffffff" },
+  { label: "Splunk", slug: "splunk", bg: "#1f1f1f", fg: "#ffffff" },
+  { label: "MySQL", slug: "mysql", bg: "#4479A1", fg: "#ffffff" },
 ];
 
 const CHIP_RADIUS = 14;

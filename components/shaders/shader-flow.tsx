@@ -134,17 +134,34 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
     pr.current = props;
   });
 
+  function isWebGLAvailable(): boolean {
+    try {
+      const a = document.createElement("canvas");
+      const b = document.createElement("canvas");
+      return !!(a.getContext("webgl") || b.getContext("webgl2"));
+    } catch {
+      return false;
+    }
+  }
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (!isWebGLAvailable()) return;
 
-    const r = new Renderer({
-      dpr: Math.min(window.devicePixelRatio || 1, 1),
-      alpha: false,
-      antialias: false,
-      powerPreference: "high-performance",
-    });
+    let r: Renderer;
+    try {
+      r = new Renderer({
+        dpr: Math.min(window.devicePixelRatio || 1, 1),
+        alpha: false,
+        antialias: false,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      return;
+    }
     const gl = r.gl;
+    if (!gl) return;
     gl.canvas.style.width = "100%";
     gl.canvas.style.height = "100%";
     gl.canvas.style.display = "block";

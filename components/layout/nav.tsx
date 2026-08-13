@@ -23,6 +23,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Projects", href: "/projects" },
   { label: "About", href: "/about" },
+  { label: "Resume", href: "/resume.pdf" },
 ];
 
 function useIsMounted(): boolean {
@@ -183,6 +184,8 @@ export function Nav(): ReactNode {
                 <Link
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
+                  target={item.href.endsWith(".pdf") ? "_blank" : undefined}
+                  rel={item.href.endsWith(".pdf") ? "noopener noreferrer" : undefined}
                   className="focus-ring relative inline-flex cursor-pointer items-center justify-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-300"
                 >
                   <span

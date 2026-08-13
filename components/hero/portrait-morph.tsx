@@ -128,16 +128,33 @@ export function PortraitMorph({
   const directionRef = useRef<[number, number]>([1, 0]);
   const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
+  function isWebGLAvailable(): boolean {
+    try {
+      const a = document.createElement("canvas");
+      const b = document.createElement("canvas");
+      return !!(a.getContext("webgl") || b.getContext("webgl2"));
+    } catch {
+      return false;
+    }
+  }
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    if (!isWebGLAvailable()) return;
 
-    const renderer = new Renderer({
-      alpha: true,
-      premultipliedAlpha: false,
-      dpr: Math.min(window.devicePixelRatio || 1, 2),
-    });
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({
+        alpha: true,
+        premultipliedAlpha: false,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+      });
+    } catch {
+      return;
+    }
     const gl = renderer.gl;
+    if (!gl) return;
     const canvas = gl.canvas as HTMLCanvasElement;
     canvas.style.width = "100%";
     canvas.style.height = "100%";
