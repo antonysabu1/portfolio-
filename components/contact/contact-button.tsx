@@ -75,7 +75,7 @@ export function ContactButton(): ReactNode {
                       transition={{ duration: 0.2, ease: EASE }}
                       className="inline-flex"
                     >
-                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <Check suppressHydrationWarning className="h-4 w-4" aria-hidden="true" />
                     </motion.span>
                   ) : (
                     <motion.span
@@ -86,7 +86,7 @@ export function ContactButton(): ReactNode {
                       transition={{ duration: 0.2, ease: EASE }}
                       className="inline-flex"
                     >
-                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      <Copy suppressHydrationWarning className="h-4 w-4" aria-hidden="true" />
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -103,7 +103,7 @@ export function ContactButton(): ReactNode {
               transition={{ duration: 0.35, ease: EASE }}
               className="inline-flex items-center gap-2 whitespace-nowrap"
             >
-              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Mail suppressHydrationWarning className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Contact</span>
             </motion.span>
           )}

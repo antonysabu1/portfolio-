@@ -252,6 +252,7 @@ export function Projects({
             >
               View all projects
               <ArrowRight
+                suppressHydrationWarning
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
@@ -279,7 +280,7 @@ function ProjectCard({
       <article className="project-card flex h-full flex-col gap-3 rounded-3xl border border-foreground/8 bg-background p-3 sm:p-3.5">
         <header className="flex items-center justify-between px-1 pt-1.5">
           <div className="flex items-center gap-2">
-            <span className="border-foreground/10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border bg-background">
+            <span suppressHydrationWarning className="border-foreground/10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border bg-background">
               <Icon className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
             </span>
             <span className="text-xs font-medium tracking-tight text-foreground/70">
@@ -287,6 +288,7 @@ function ProjectCard({
             </span>
           </div>
           <a
+            suppressHydrationWarning
             href={project.link}
             target="_blank"
             rel="noopener noreferrer"
@@ -301,7 +303,7 @@ function ProjectCard({
         {project.image ? (
           <a href={project.link} target="_blank" rel="noopener noreferrer" className="block focus-ring rounded-2xl">
             <div className="project-card__image ring-foreground/5 relative w-full overflow-hidden rounded-xl bg-foreground/5 ring-1" style={{ aspectRatio: "16/9" }}>
-              <div className="project-card__image-inner h-full w-full">
+              <div suppressHydrationWarning className="project-card__image-inner h-full w-full">
                 <Image
                   src={project.image}
                   alt={project.imageAlt ?? ""}

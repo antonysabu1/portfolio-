@@ -94,6 +94,7 @@ function NavThemeToggle(): ReactNode {
     >
       <span aria-hidden="true" className="relative h-4 w-4">
         <Sun
+          suppressHydrationWarning
           className={`absolute inset-0 h-4 w-4 text-foreground transition-all duration-300 ${
             mounted && isDark
               ? "rotate-0 scale-100 opacity-100"
@@ -101,6 +102,7 @@ function NavThemeToggle(): ReactNode {
           }`}
         />
         <Moon
+          suppressHydrationWarning
           className={`absolute inset-0 h-4 w-4 text-foreground transition-all duration-300 ${
             mounted && !isDark
               ? "rotate-0 scale-100 opacity-100"

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
@@ -13,6 +14,18 @@ const nextConfig: NextConfig = {
         hostname: "cdn.dribbble.com",
       },
     ],
+  },
+  turbopack: {
+    resolveAlias: {
+      "tailwindcss": "./node_modules/tailwindcss",
+    },
+  },
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "tailwindcss": path.resolve("node_modules/tailwindcss"),
+    };
+    return config;
   },
 };
 
