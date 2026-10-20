@@ -26,7 +26,14 @@ const CHIPS: Chip[] = [
   { label: "Git", slug: "git", bg: "#F05032", fg: "#ffffff" },
   { label: "GitHub", slug: "github", bg: "#181717", fg: "#ffffff" },
   { label: "Wireshark", slug: "wireshark", bg: "#1679A7", fg: "#ffffff" },
-  { label: "Nmap", slug: "nmap", bg: "#0d0d0d", fg: "#ffffff" },
+  // Simple Icons has no Nmap logo (the CDN returns 404), so use a local icon.
+  {
+    label: "Nmap",
+    slug: "nmap",
+    bg: "#0d0d0d",
+    fg: "#ffffff",
+    iconUrl: "/icons/nmap.svg",
+  },
   { label: "Metasploit", slug: "metasploit", bg: "#2596CD", fg: "#ffffff" },
   { label: "Splunk", slug: "splunk", bg: "#1f1f1f", fg: "#ffffff" },
   { label: "MySQL", slug: "mysql", bg: "#4479A1", fg: "#ffffff" },
@@ -162,8 +169,25 @@ export function Stack(): ReactNode {
       const runner = Runner.create();
       Runner.run(runner, engine);
 
+      // Pause the physics, and the DOM writes in tick(), while this section is
+      // scrolled out of view. Matter's runner skips stepping while its
+      // `enabled` flag is false and resumes with a clamped time step.
+      let onScreen = true;
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) onScreen = entry.isIntersecting;
+          Object.assign(runner, { enabled: onScreen });
+        },
+        { rootMargin: "100px" }
+      );
+      io.observe(container);
+
       let raf = 0;
       const tick = (): void => {
+        if (!onScreen) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
         for (let i = 0; i < states.length; i++) {
           const s = states[i];
           const el = chipRefs.current[i];
@@ -199,6 +223,7 @@ export function Stack(): ReactNode {
 
       cleanup = () => {
         cancelAnimationFrame(raf);
+        io.disconnect();
         ro.disconnect();
         Runner.stop(runner);
         World.clear(world, false);
@@ -288,6 +313,8 @@ function ChipPill({ chip }: { chip: Chip }): ReactNode {
           alt=""
           width={18}
           height={18}
+          loading="lazy"
+          decoding="async"
           className="h-5 w-5"
           draggable={false}
         />

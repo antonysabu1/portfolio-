@@ -15,6 +15,10 @@ export type ShaderFlowProps = {
   fadeRy?: number;
   fadeCx?: number;
   fadeCy?: number;
+  /** Render scale relative to CSS pixels. 1 is full, lower is cheaper. */
+  resolution?: number;
+  /** Frame rate cap. A slow flowing background looks fine at 30. */
+  maxFps?: number;
 };
 
 const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}`;
@@ -79,6 +83,9 @@ void main(){
   gl_FragColor=vec4(outColor,1.0);
 }`;
 
+// Time value used for the single frame drawn when reduced motion is on.
+const STATIC_TIME = 3;
+
 const D = {
   flowSpeed: [0.1, 0.2] as [number, number],
   iterations: 14,
@@ -134,28 +141,24 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
     pr.current = props;
   });
 
-  function isWebGLAvailable(): boolean {
-    try {
-      const a = document.createElement("canvas");
-      const b = document.createElement("canvas");
-      return !!(a.getContext("webgl") || b.getContext("webgl2"));
-    } catch {
-      return false;
-    }
-  }
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!isWebGLAvailable()) return;
 
+    const cfg = pr.current;
+    const resolution = Math.min(Math.max(cfg.resolution ?? 1, 0.25), 1);
+
+    // No separate "is WebGL available" probe: that created a throwaway
+    // context on every mount. Creating the renderer inside try/catch covers it.
     let r: Renderer;
     try {
       r = new Renderer({
-        dpr: Math.min(window.devicePixelRatio || 1, 1),
+        dpr: Math.min(window.devicePixelRatio || 1, 1) * resolution,
         alpha: false,
         antialias: false,
-        powerPreference: "high-performance",
+        // This is a decorative background, so ask for the integrated GPU
+        // instead of waking the discrete one on dual-GPU laptops.
+        powerPreference: "low-power",
       });
     } catch {
       return;
@@ -202,11 +205,16 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
     const scene = new Transform();
     mesh.setParent(scene);
 
+    // With reduced motion the flow is drawn once and redrawn only when the
+    // size or theme changes, instead of every frame.
+    let redrawStatic: (() => void) | null = null;
+
     const onResize = (): void => {
       const w = el.clientWidth;
       const h = el.clientHeight;
       r.setSize(w, h);
       p.uniforms.uR.value = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+      redrawStatic?.();
     };
 
     onResize();
@@ -232,7 +240,15 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
     io.observe(el);
 
     const syncBg = (): void => {
-      p.uniforms.uBgColor.value = readBgColor(document.documentElement);
+      const next = readBgColor(document.documentElement);
+      const cur = p.uniforms.uBgColor.value as [number, number, number];
+      // Lenis toggles classes on <html> while scrolling, which also fires this
+      // observer. Only react when the background colour really changed.
+      if (next[0] === cur[0] && next[1] === cur[1] && next[2] === cur[2]) {
+        return;
+      }
+      p.uniforms.uBgColor.value = next;
+      redrawStatic?.();
     };
     const themeObserver = new MutationObserver(syncBg);
     themeObserver.observe(document.documentElement, {
@@ -257,15 +273,38 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
       ];
     };
 
-    const tick = (): void => {
-      if (visible && onScreen) {
-        p.uniforms.uT.value = (performance.now() - t0) / 1000;
-        sync();
-        r.render({ scene });
-      }
-      raf = requestAnimationFrame(tick);
+    const draw = (time: number): void => {
+      p.uniforms.uT.value = time;
+      sync();
+      r.render({ scene });
     };
-    raf = requestAnimationFrame(tick);
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduceMotion) {
+      const drawStatic = (): void => draw(STATIC_TIME);
+      redrawStatic = drawStatic;
+      drawStatic();
+    } else {
+      // The small subtraction stops a 60Hz display from skipping to every
+      // third frame when the cap is 30.
+      const minFrameMs = 1000 / (cfg.maxFps ?? 60) - 2;
+      let lastDraw = 0;
+
+      const tick = (): void => {
+        if (visible && onScreen) {
+          const now = performance.now();
+          if (now - lastDraw >= minFrameMs) {
+            lastDraw = now;
+            draw((now - t0) / 1000);
+          }
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
 
     return () => {
       cancelAnimationFrame(raf);

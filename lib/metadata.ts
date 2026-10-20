@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 
+// Production URL. Set NEXT_PUBLIC_SITE_URL in Vercel when you add a custom
+// domain (for example https://antonysabu.dev) and this updates everywhere:
+// canonical URLs, Open Graph, the sitemap and robots.txt.
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://antonysabu.vercel.app";
+
 export const siteConfig = {
   name: "Antony Sabu",
   description:
     "Final-year cyber security student focused on threat detection, incident response, and digital forensics.",
-  url: "https://example.com",
-  ogImage: "/og-image.png",
+  url: SITE_URL,
+  // Generated at build time by app/opengraph-image.tsx
+  ogImage: "/opengraph-image",
   creator: "@antonysabu1",
   authors: [
     {
@@ -72,11 +79,9 @@ export const baseMetadata: Metadata = {
     images: [siteConfig.ogImage],
     creator: siteConfig.creator,
   },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
-    apple: "/apple-icon.png",
-  },
+  // Icons come from the files in app/ (favicon.ico, icon.svg), which Next
+  // wires up automatically. The old explicit paths pointed at files that
+  // do not exist.
   manifest: "/site.webmanifest",
 };
 

@@ -28,16 +28,17 @@ uniform sampler2D uTexB;
 uniform float uProgress;
 uniform float uTime;
 uniform vec2 uResolution;
-uniform vec2 uImageSize;
+uniform vec2 uImageSizeA;
+uniform vec2 uImageSizeB;
 uniform vec2 uOrigin;
 uniform vec2 uDirection;
 
 varying vec2 vUv;
 
-vec2 coverUv(vec2 uv) {
+vec2 coverUv(vec2 uv, vec2 imageSize) {
   vec2 ratio = vec2(
-    min((uResolution.x / uResolution.y) / (uImageSize.x / uImageSize.y), 1.0),
-    min((uResolution.y / uResolution.x) / (uImageSize.y / uImageSize.x), 1.0)
+    min((uResolution.x / uResolution.y) / (imageSize.x / imageSize.y), 1.0),
+    min((uResolution.y / uResolution.x) / (imageSize.y / imageSize.x), 1.0)
   );
   return vec2(
     uv.x * ratio.x + (1.0 - ratio.x) * 0.5,
@@ -73,7 +74,6 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vUv;
-  vec2 baseUv = coverUv(uv);
 
   float p = uProgress;
   float bell = 4.0 * p * (1.0 - p);
@@ -99,8 +99,8 @@ void main() {
   float edgeBand = 1.0 - smoothstep(0.0, edgeWidth * 1.6, abs(field - remapped));
   float pushAmount = ripple * edgeBand * 0.025 * bell;
   vec2 pushUv = uv + perp * pushAmount;
-  vec2 baseUvA = coverUv(pushUv);
-  vec2 baseUvB = coverUv(pushUv);
+  vec2 baseUvA = coverUv(pushUv, uImageSizeA);
+  vec2 baseUvB = coverUv(pushUv, uImageSizeB);
 
   vec4 texA = texture2D(uTexA, baseUvA);
   vec4 texB = texture2D(uTexB, baseUvB);
@@ -128,21 +128,12 @@ export function PortraitMorph({
   const directionRef = useRef<[number, number]>([1, 0]);
   const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
-  function isWebGLAvailable(): boolean {
-    try {
-      const a = document.createElement("canvas");
-      const b = document.createElement("canvas");
-      return !!(a.getContext("webgl") || b.getContext("webgl2"));
-    } catch {
-      return false;
-    }
-  }
-
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    if (!isWebGLAvailable()) return;
 
+    // No separate "is WebGL available" probe: that created a throwaway
+    // context on every mount. Creating the renderer inside try/catch covers it.
     let renderer: Renderer;
     try {
       renderer = new Renderer({
@@ -166,16 +157,23 @@ export function PortraitMorph({
     const texA = new Texture(gl, { generateMipmaps: false });
     const texB = new Texture(gl, { generateMipmaps: false });
 
-    const imageSize: [number, number] = [1, 1];
+    // Each portrait keeps its own size so a different aspect ratio between
+    // the two files no longer stretches one of them.
+    const sizeA: [number, number] = [1, 1];
+    const sizeB: [number, number] = [1, 1];
 
-    const loadImage = (src: string, target: Texture): Promise<void> =>
+    const loadImage = (
+      src: string,
+      target: Texture,
+      size: [number, number]
+    ): Promise<void> =>
       new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.onload = () => {
           target.image = img;
-          imageSize[0] = img.naturalWidth;
-          imageSize[1] = img.naturalHeight;
+          size[0] = img.naturalWidth;
+          size[1] = img.naturalHeight;
           resolve();
         };
         img.onerror = reject;
@@ -192,7 +190,8 @@ export function PortraitMorph({
         uProgress: { value: 0 },
         uTime: { value: 0 },
         uResolution: { value: [1, 1] as [number, number] },
-        uImageSize: { value: imageSize },
+        uImageSizeA: { value: sizeA },
+        uImageSizeB: { value: sizeB },
         uOrigin: { value: [0.5, 0.5] as [number, number] },
         uDirection: { value: [1, 0] as [number, number] },
       },
@@ -200,6 +199,61 @@ export function PortraitMorph({
     });
     const mesh = new Mesh(gl, { geometry, program });
     mesh.setParent(scene);
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let raf = 0;
+    let last = performance.now();
+    let time = 0;
+    let running = true;
+    let loaded = false;
+    let looping = false;
+
+    // Draws one frame and keeps drawing only while the transition is moving.
+    // Once the progress has settled the loop stops, so an idle portrait costs
+    // nothing. Pointer enter, pointer leave and resize start it again.
+    const tick = () => {
+      if (!running) return;
+      const now = performance.now();
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      time += dt;
+
+      const target = hoverRef.current ? 1 : 0;
+      if (reduceMotion) {
+        // No wipe animation: swap straight to the target portrait.
+        progressRef.current = target;
+      } else {
+        const stiffness = hoverRef.current ? 2.4 : 2.0;
+        const k = 1 - Math.exp(-stiffness * dt);
+        progressRef.current += (target - progressRef.current) * k;
+        if (Math.abs(target - progressRef.current) < 0.002) {
+          progressRef.current = target;
+        }
+      }
+
+      program.uniforms.uTime.value = time;
+      program.uniforms.uProgress.value = progressRef.current;
+      program.uniforms.uOrigin.value = originRef.current;
+      program.uniforms.uDirection.value = directionRef.current;
+
+      renderer.render({ scene });
+
+      if (progressRef.current === target) {
+        looping = false;
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      if (!loaded || looping || !running) return;
+      looping = true;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
 
     const resize = () => {
       const w = container.clientWidth;
@@ -211,41 +265,23 @@ export function PortraitMorph({
         w * renderer.dpr,
         h * renderer.dpr,
       ];
+      start();
     };
     const ro = new ResizeObserver(resize);
     ro.observe(container);
     resize();
 
-    let raf = 0;
-    let last = performance.now();
-    let time = 0;
-    let running = true;
-
-    const tick = () => {
-      if (!running) return;
-      const now = performance.now();
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      time += dt;
-
-      const target = hoverRef.current ? 1 : 0;
-      const stiffness = hoverRef.current ? 2.4 : 2.0;
-      const k = 1 - Math.exp(-stiffness * dt);
-      progressRef.current += (target - progressRef.current) * k;
-
-      program.uniforms.uTime.value = time;
-      program.uniforms.uProgress.value = progressRef.current;
-      program.uniforms.uOrigin.value = originRef.current;
-      program.uniforms.uDirection.value = directionRef.current;
-      program.uniforms.uImageSize.value = imageSize;
-
-      renderer.render({ scene });
-      raf = requestAnimationFrame(tick);
-    };
-
-    Promise.all([loadImage(srcA, texA), loadImage(srcB, texB)])
+    Promise.all([
+      loadImage(srcA, texA, sizeA),
+      loadImage(srcB, texB, sizeB),
+    ])
       .then(() => {
+        if (!running) return;
+        loaded = true;
         setReady(true);
+        // Draw the first frame right away, before React removes the
+        // fallback <img>, so the portrait never flashes empty.
+        looping = true;
         last = performance.now();
         tick();
       })
@@ -273,6 +309,7 @@ export function PortraitMorph({
       directionRef.current = computeEdgeDirection(x, y);
       lastPointerRef.current = { x, y, t: performance.now() };
       hoverRef.current = true;
+      start();
     };
     const onPointerLeave = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -284,6 +321,7 @@ export function PortraitMorph({
         number,
       ];
       hoverRef.current = false;
+      start();
     };
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();

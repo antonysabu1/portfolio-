@@ -181,7 +181,6 @@ html[data-theme-anim="1"]::view-transition-new(root) {
     transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 400ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .project-card:hover {
@@ -211,7 +210,6 @@ html[data-theme-anim="1"]::view-transition-new(root) {
   inset: 0;
   transform: scale(1);
   transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .project-card:hover .project-card__image-inner {

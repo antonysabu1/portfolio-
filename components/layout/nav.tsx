@@ -175,6 +175,7 @@ export function Nav(): ReactNode {
           )}
           {NAV_ITEMS.map((item, index) => {
             const isActive = index === activeIndex;
+            const isFile = item.href.endsWith(".pdf");
             return (
               <li
                 key={item.href}
@@ -186,8 +187,11 @@ export function Nav(): ReactNode {
                 <Link
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  target={item.href.endsWith(".pdf") ? "_blank" : undefined}
-                  rel={item.href.endsWith(".pdf") ? "noopener noreferrer" : undefined}
+                  target={isFile ? "_blank" : undefined}
+                  rel={isFile ? "noopener noreferrer" : undefined}
+                  // A PDF is not a Next route. Prefetching it logs a 404 for
+                  // resume.pdf?_rsc=... on every page load.
+                  {...(isFile ? { prefetch: false } : {})}
                   className="focus-ring relative inline-flex cursor-pointer items-center justify-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-300"
                 >
                   <span
