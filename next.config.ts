@@ -53,6 +53,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // AVIF is usually 20 to 30 percent smaller than WebP. Browsers that do not
+    // support it get WebP automatically.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

@@ -215,3 +215,53 @@ html[data-theme-anim="1"]::view-transition-new(root) {
 .project-card:hover .project-card__image-inner {
   transform: scale(1.06);
 }
+
+/*
+ * Entrance animations (used by FadeIn and ScaleUnblur).
+ *
+ * These are plain CSS on purpose. When they were driven by JavaScript, the
+ * server HTML shipped with opacity 0 and the hero stayed invisible until the
+ * JS bundle downloaded and hydrated, which delayed LCP on slow phones. A CSS
+ * animation starts on first paint and needs no JavaScript.
+ */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes scale-unblur {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: blur(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.fade-in {
+  animation: fade-in-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scale-unblur {
+  transform-origin: center;
+  animation: scale-unblur 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* With reduced motion the durations are already near zero (rule above), so
+   also drop the staggered delays or content would stay hidden while waiting. */
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .scale-unblur {
+    animation-delay: 0s !important;
+  }
+}

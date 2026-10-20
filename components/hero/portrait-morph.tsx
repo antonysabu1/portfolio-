@@ -1,8 +1,11 @@
 "use client";
 
+import NextImage from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Renderer, Program, Mesh, Triangle, Transform, Texture } from "ogl";
+
+import { useIdleReady } from "@/lib/use-idle-ready";
 
 export type PortraitMorphProps = {
   srcA: string;
@@ -122,6 +125,9 @@ export function PortraitMorph({
 }: PortraitMorphProps): ReactNode {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [ready, setReady] = useState(false);
+  // The WebGL effect only needs to start once the browser is idle. Until then
+  // (and if WebGL is unavailable) the plain image below is what people see.
+  const armed = useIdleReady();
   const hoverRef = useRef(false);
   const progressRef = useRef(0);
   const originRef = useRef<[number, number]>([0.5, 0.5]);
@@ -130,7 +136,7 @@ export function PortraitMorph({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !armed) return;
 
     // No separate "is WebGL available" probe: that created a throwaway
     // context on every mount. Creating the renderer inside try/catch covers it.
@@ -354,7 +360,7 @@ export function PortraitMorph({
       if (ext) ext.loseContext();
       if (canvas.parentNode === container) container.removeChild(canvas);
     };
-  }, [srcA, srcB]);
+  }, [srcA, srcB, armed]);
 
   return (
     <div
@@ -365,11 +371,18 @@ export function PortraitMorph({
       style={{ position: "relative", width: "100%", height: "100%", filter: "grayscale(100%)" }}
     >
       {!ready ? (
-        <img
+        // This image is the page's Largest Contentful Paint element. Serving
+        // it through next/image gives a resized AVIF/WebP and, with priority,
+        // a preload with high fetch priority. (The raw files in /public are
+        // only used as WebGL textures after the page is idle.)
+        <NextImage
           src={srcA}
           alt={alt}
+          fill
+          priority
+          sizes="(min-width: 768px) 420px, 100vw"
           draggable={false}
-          className="absolute inset-0 h-full w-full select-none object-cover"
+          className="select-none object-cover"
         />
       ) : null}
     </div>

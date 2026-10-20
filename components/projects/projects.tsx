@@ -222,6 +222,10 @@ export function Projects({
   viewMoreVisible = false,
 }: ProjectsProps): ReactNode {
   const items = viewMoreVisible ? PROJECTS.slice(0, 6) : PROJECTS;
+  // On the home page the cards sit below the hero, so none of their images
+  // should be preloaded: that only steals bandwidth from the portrait (the
+  // LCP element). On /projects the first row is near the top of the page.
+  const eagerImages = viewMoreVisible ? 0 : 2;
 
   return (
     <section className="relative w-full">
@@ -240,7 +244,12 @@ export function Projects({
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((project, index) => (
-            <ProjectCard key={project.id} project={project} index={index} />
+            <ProjectCard
+              key={project.id}
+              project={project}
+              index={index}
+              priority={index < eagerImages}
+            />
           ))}
         </div>
 
@@ -267,9 +276,11 @@ export function Projects({
 function ProjectCard({
   project,
   index,
+  priority,
 }: {
   project: Project;
   index: number;
+  priority: boolean;
 }): ReactNode {
   const Icon = project.icon;
   return (
@@ -310,7 +321,7 @@ function ProjectCard({
                   fill
                   sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                   className="object-cover"
-                  priority={index < 4}
+                  priority={priority}
                 />
               </div>
             </div>

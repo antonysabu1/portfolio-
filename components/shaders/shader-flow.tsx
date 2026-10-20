@@ -3,6 +3,8 @@
 import { Mesh, Program, Renderer, Transform, Triangle } from "ogl";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { useIdleReady } from "@/lib/use-idle-ready";
+
 export type ShaderFlowProps = {
   className?: string;
   flowSpeed?: [number, number];
@@ -136,6 +138,9 @@ function readBgColor(el: HTMLElement): [number, number, number] {
 export function ShaderFlow(props: ShaderFlowProps): ReactNode {
   const ref = useRef<HTMLDivElement | null>(null);
   const pr = useRef(props);
+  // Start the shader once the browser is idle so it does not compete with
+  // hydration during page load.
+  const armed = useIdleReady();
 
   useEffect(() => {
     pr.current = props;
@@ -143,7 +148,7 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !armed) return;
 
     const cfg = pr.current;
     const resolution = Math.min(Math.max(cfg.resolution ?? 1, 0.25), 1);
@@ -169,6 +174,17 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
     gl.canvas.style.height = "100%";
     gl.canvas.style.display = "block";
     el.appendChild(gl.canvas);
+
+    // The shader now starts after the page is idle, so fade the canvas in
+    // instead of letting it pop in. (Reduced motion makes this instant via the
+    // global rule in globals.css.)
+    gl.canvas.style.opacity = "0";
+    gl.canvas.style.transition = "opacity 800ms ease-out";
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        gl.canvas.style.opacity = "1";
+      })
+    );
 
     const geo = new Triangle(gl);
     const p = new Program(gl, {
@@ -315,7 +331,7 @@ export function ShaderFlow(props: ShaderFlowProps): ReactNode {
       if (gl.canvas.parentElement === el) el.removeChild(gl.canvas);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, []);
+  }, [armed]);
 
   return (
     <div

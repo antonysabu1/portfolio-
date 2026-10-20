@@ -1,9 +1,8 @@
-"use client";
-
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+// Both helpers are CSS animations (see app/globals.css) rather than
+// JavaScript-driven ones, so the content is visible at first paint instead of
+// waiting for hydration. Keep the API the same so call sites do not change.
 
 export function FadeIn({
   children,
@@ -17,14 +16,15 @@ export function FadeIn({
   className?: string;
 }): ReactNode {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration, delay, ease: EASE }}
-      className={className}
+    <div
+      className={className ? `fade-in ${className}` : "fade-in"}
+      style={{
+        animationDelay: `${delay}s`,
+        animationDuration: `${duration}s`,
+      }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -40,14 +40,14 @@ export function ScaleUnblur({
   className?: string;
 }): ReactNode {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.7, filter: "blur(20px)" }}
-      animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-      transition={{ duration, delay, ease: EASE }}
-      style={{ transformOrigin: "center" }}
-      className={className}
+    <div
+      className={className ? `scale-unblur ${className}` : "scale-unblur"}
+      style={{
+        animationDelay: `${delay}s`,
+        animationDuration: `${duration}s`,
+      }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
